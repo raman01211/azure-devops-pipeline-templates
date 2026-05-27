@@ -1,0 +1,57 @@
+# Full end-to-end Azure Pipeline using all templates
+# Trigger: CI on feature branches, CD on main
+
+trigger:
+  branches:
+    include:
+      - main
+      - develop
+      - feature/*
+
+variables:
+  - group: build-variables
+  - group: deploy-variables
+  - group: docker-variables
+  - group: security-variables
+
+stages:
+  # Stage 1: CI Build
+  - template: ../pipelines/ci-build.yml
+    parameters:
+      buildConfiguration: Release
+      runSecurityScan: true
+      publishArtifact: true
+
+  # Stage 2: Docker Build & Push
+  - template: ../pipelines/docker-build.yml
+    parameters:
+      dockerfilePath: Dockerfile
+      imageName: myapp
+      containerRegistry: acr-connection
+      pushToRegistry: true
+
+  # Stage 3: Infrastructure (Terraform)
+  - template: ../pipelines/infra-pipeline.yml
+    parameters:
+      workingDirectory: $(System.DefaultWorkingDirectory)/terraform
+      environment: dev
+
+  # Stage 4: Deploy to Dev
+  - template: ../pipelines/cd-deploy.yml
+    parameters:
+      artifactName: drop
+      environments:
+        - name: dev
+          autoApprove: true
+
+  # Stage 5: Security Scan (full suite)
+  - template: ../pipelines/security-scan.yml
+    parameters:
+      scanType: all
+      failOnVulnerability: true
+
+  # Stage 6: GitOps Sync
+  - template: ../pipelines/gitops-sync.yml
+    parameters:
+      applicationName: myapp
+      namespace: production

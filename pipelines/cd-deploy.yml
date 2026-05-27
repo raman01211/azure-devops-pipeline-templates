@@ -1,0 +1,62 @@
+parameters:
+  - name: artifactName
+    type: string
+    default: drop
+  - name: environments
+    type: object
+    default:
+      - name: dev
+        autoApprove: true
+      - name: staging
+        autoApprove: false
+      - name: prod
+        autoApprove: false
+
+trigger: none
+
+resources:
+  pipelines:
+    - pipeline: ci
+      source: ci-build
+      trigger:
+        branches:
+          include:
+            - main
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  - group: deploy-variables
+
+stages:
+  - ${{ each env in parameters.environments }}:
+      - stage: Deploy_${{ env.name }}
+        displayName: Deploy to ${{ env.name }}
+        dependsOn:
+          - ${{ if not(env.autoApprove) }}:
+              - Deploy_${{ parameters.environments[previous(env.name)].name }}
+        ${{ if not(env.autoApprove) }}:
+          jobs:
+            - deployment: ApprovalGate
+              displayName: Approval Gate
+              environment: ${{ env.name }}
+              strategy:
+                runOnce:
+                  deploy:
+                    steps:
+                      - template: ../templates/approval-steps.yml
+                        parameters:
+                          environment: ${{ env.name }}
+        jobs:
+          - deployment: Deploy
+            displayName: Deploy ${{ env.name }}
+            environment: ${{ env.name }}
+            strategy:
+              runOnce:
+                deploy:
+                  steps:
+                    - template: ../templates/deploy-steps.yml
+                      parameters:
+                        environment: ${{ env.name }}
+                        artifactName: ${{ parameters.artifactName }}

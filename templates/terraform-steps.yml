@@ -1,0 +1,43 @@
+parameters:
+  - name: action
+    type: string
+    values:
+      - init
+      - plan
+      - apply
+      - destroy
+  - name: workingDirectory
+    type: string
+    default: $(System.DefaultWorkingDirectory)/terraform
+  - name: environment
+    type: string
+    default: dev
+  - name: terraformVersion
+    type: string
+    default: 1.5.7
+
+steps:
+  - task: TerraformInstaller@1
+    displayName: Install Terraform ${{ parameters.terraformVersion }}
+    inputs:
+      terraformVersion: ${{ parameters.terraformVersion }}
+
+  - task: TerraformCLI@1
+    displayName: 'Terraform Init'
+    inputs:
+      command: init
+      workingDirectory: ${{ parameters.workingDirectory }}
+      backendType: azurerm
+      backendServiceArm: $(serviceConnection)
+      ensureBackendIsInitialized: true
+
+  - task: TerraformCLI@1
+    displayName: 'Terraform ${{ parameters.action }}'
+    inputs:
+      command: ${{ parameters.action }}
+      workingDirectory: ${{ parameters.workingDirectory }}
+      environmentServiceName: $(serviceConnection)
+      commandOptions: >
+        -var="environment=${{ parameters.environment }}"
+        -var="location=$(location)"
+        -auto-approve

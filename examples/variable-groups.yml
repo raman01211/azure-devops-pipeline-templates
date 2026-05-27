@@ -1,0 +1,32 @@
+# Example Variable Groups for Azure DevOps Pipelines
+
+# Build variables
+buildConfiguration=Release
+publishDir=$(Build.ArtifactStagingDirectory)
+dotnetVersion=8.0.x
+nodeVersion=20.x
+
+# Docker variables
+containerRegistry=acr-connection
+imageName=myapp
+dockerfilePath=Dockerfile
+
+# Terraform variables
+terraformVersion=1.5.7
+azureLocation=eastus
+serviceConnection=azure-service-connection
+
+# Kubernetes variables
+kubernetesServiceConnection=k8s-connection
+kubernetesNamespace=default
+deploymentName=myapp
+
+# Security variables
+failOnVulnerability=true
+securityAlertEmail=security@example.com
+approvalEmailGroup=devops-leads@example.com
+
+# GitOps variables
+argoServer=argocd.example.com
+gitOpsRepo=https://github.com/raman01211/gitops-config.git
+gitOpsBranch=main

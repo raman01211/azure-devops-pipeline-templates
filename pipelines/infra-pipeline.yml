@@ -1,0 +1,48 @@
+parameters:
+  - name: workingDirectory
+    type: string
+    default: $(System.DefaultWorkingDirectory)/terraform
+  - name: environment
+    type: string
+    default: dev
+
+trigger:
+  branches:
+    include:
+      - main
+  paths:
+    include:
+      - terraform/*
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  - group: terraform-variables
+
+stages:
+  - stage: TerraformPlan
+    displayName: Terraform Plan
+    jobs:
+      - job: Plan
+        displayName: Terraform Plan
+        steps:
+          - template: ../templates/terraform-steps.yml
+            parameters:
+              action: plan
+              workingDirectory: ${{ parameters.workingDirectory }}
+              environment: ${{ parameters.environment }}
+
+  - stage: TerraformApply
+    displayName: Terraform Apply
+    dependsOn: TerraformPlan
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    jobs:
+      - job: Apply
+        displayName: Terraform Apply
+        steps:
+          - template: ../templates/terraform-steps.yml
+            parameters:
+              action: apply
+              workingDirectory: ${{ parameters.workingDirectory }}
+              environment: ${{ parameters.environment }}

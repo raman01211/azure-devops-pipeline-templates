@@ -1,0 +1,30 @@
+parameters:
+  - name: environment
+    type: string
+  - name: approvalMessage
+    type: string
+    default: "Approve deployment to "
+  - name: timeoutInMinutes
+    type: number
+    default: 1440
+
+steps:
+  - task: ManualValidation@1
+    displayName: Approve Deployment to ${{ parameters.environment }}
+    inputs:
+      notifyUsers: |
+        $(approvalEmailGroup)
+      instructions: |
+        Please approve or reject the deployment to **${{ parameters.environment }}**.
+
+        **Environment:** ${{ parameters.environment }}
+        **Build ID:** $(Build.BuildId)
+        **Pipeline:** $(Build.DefinitionName)
+
+        Review the deployment details before approving.
+      onTimeout: reject
+      condition: succeeded()
+
+  - script: |
+      echo "Approval granted for ${{ parameters.environment }}. Proceeding with deployment..."
+    displayName: Approval Confirmation

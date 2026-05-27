@@ -1,0 +1,41 @@
+parameters:
+  - name: dockerfilePath
+    type: string
+    default: Dockerfile
+  - name: imageName
+    type: string
+  - name: imageTag
+    type: string
+    default: $(Build.BuildId)
+  - name: containerRegistry
+    type: string
+  - name: pushToRegistry
+    type: boolean
+    default: true
+
+trigger:
+  branches:
+    include:
+      - main
+      - develop
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  - group: docker-variables
+
+stages:
+  - stage: DockerBuild
+    displayName: Docker Build and Push
+    jobs:
+      - job: Build
+        displayName: Docker Build
+        steps:
+          - template: ../templates/docker-steps.yml
+            parameters:
+              dockerfilePath: ${{ parameters.dockerfilePath }}
+              imageName: ${{ parameters.imageName }}
+              imageTag: ${{ parameters.imageTag }}
+              containerRegistry: ${{ parameters.containerRegistry }}
+              pushToRegistry: ${{ parameters.pushToRegistry }}

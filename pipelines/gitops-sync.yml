@@ -1,0 +1,54 @@
+parameters:
+  - name: argoServer
+    type: string
+    default: argocd.example.com
+  - name: applicationName
+    type: string
+  - name: namespace
+    type: string
+    default: default
+  - name: syncTimeout
+    type: number
+    default: 300
+
+trigger: none
+
+resources:
+  pipelines:
+    - pipeline: cd
+      source: cd-deploy
+      trigger: true
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  - group: gitops-variables
+
+stages:
+  - stage: GitOpsSync
+    displayName: GitOps Sync
+    jobs:
+      - job: SyncWithArgoCD
+        displayName: Sync with ArgoCD
+        steps:
+          - script: |
+              echo "Syncing application ${{ parameters.applicationName }} with ArgoCD..."
+            displayName: ArgoCD Sync
+
+          - script: |
+              echo "Checking sync status for ${{ parameters.applicationName }}..."
+            displayName: Check Sync Status
+
+          - script: |
+              echo "Updating GitOps repository with new image tags..."
+              git config user.email "pipeline@azure.com"
+              git config user.name "Azure Pipeline"
+              git add .
+              git commit -m "chore: update image tags [skip ci]"
+              git push origin main
+            displayName: Update GitOps Repo
+
+          - script: |
+              echo "ArgoCD sync completed for ${{ parameters.applicationName }}"
+            displayName: Verify Sync

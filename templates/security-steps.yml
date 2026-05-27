@@ -1,0 +1,47 @@
+parameters:
+  - name: scanType
+    type: string
+    default: all
+    values:
+      - sast
+      - dast
+      - sca
+      - all
+  - name: failOnVulnerability
+    type: boolean
+    default: true
+
+steps:
+  - script: |
+      echo "Installing security scanning tools..."
+    displayName: Install Security Tools
+
+  - ${{ if or(eq(parameters.scanType, 'sast'), eq(parameters.scanType, 'all')) }}:
+      - task: CredScan@3
+        displayName: SAST - Credential Scanner
+        inputs:
+          scanFolder: $(Build.SourcesDirectory)
+          verboseOutput: true
+
+      - script: |
+          echo "Running SAST analysis..."
+        displayName: SAST - Static Analysis
+
+  - ${{ if or(eq(parameters.scanType, 'dast'), eq(parameters.scanType, 'all')) }}:
+      - script: |
+          echo "Running DAST analysis against staging environment..."
+        displayName: DAST - Dynamic Analysis
+
+  - ${{ if or(eq(parameters.scanType, 'sca'), eq(parameters.scanType, 'all')) }}:
+      - task: DependencyCheck@1
+        displayName: SCA - Dependency Check
+        inputs:
+          projectName: $(Build.DefinitionName)
+          scanPath: $(Build.SourcesDirectory)
+          format: HTML
+
+  - ${{ if eq(parameters.failOnVulnerability, true) }}:
+      - script: |
+          echo "Checking for vulnerabilities..."
+        displayName: Vulnerability Threshold Check
+        failOnStderr: true

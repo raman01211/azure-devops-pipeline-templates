@@ -1,0 +1,48 @@
+parameters:
+  - name: scanType
+    type: string
+    default: all
+    values:
+      - sast
+      - dast
+      - sca
+      - all
+  - name: failOnVulnerability
+    type: boolean
+    default: true
+
+trigger:
+  branches:
+    include:
+      - main
+      - develop
+  paths:
+    include:
+      - src/*
+      - package.json
+      - requirements.txt
+
+schedules:
+  - cron: "0 6 * * 1"
+    displayName: Weekly security scan
+    branches:
+      include:
+        - main
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  - group: security-variables
+
+stages:
+  - stage: SecurityScan
+    displayName: Security Scan
+    jobs:
+      - job: Scan
+        displayName: Run Security Scan
+        steps:
+          - template: ../templates/security-steps.yml
+            parameters:
+              scanType: ${{ parameters.scanType }}
+              failOnVulnerability: ${{ parameters.failOnVulnerability }}

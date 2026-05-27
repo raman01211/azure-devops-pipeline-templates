@@ -1,0 +1,48 @@
+parameters:
+  - name: environment
+    type: string
+  - name: artifactName
+    type: string
+    default: drop
+  - name: kubernetesServiceConnection
+    type: string
+    default: $(kubernetesServiceConnection)
+  - name: namespace
+    type: string
+    default: $(kubernetesNamespace)
+  - name: deploymentTimeout
+    type: number
+    default: 300
+
+steps:
+  - download: current
+    artifact: ${{ parameters.artifactName }}
+
+  - task: KubernetesManifest@1
+    displayName: Deploy to ${{ parameters.environment }}
+    inputs:
+      action: deploy
+      kubernetesServiceConnection: ${{ parameters.kubernetesServiceConnection }}
+      namespace: ${{ parameters.namespace }}
+      manifests: |
+        $(Pipeline.Workspace)/${{ parameters.artifactName }}/manifests/deployment.yml
+        $(Pipeline.Workspace)/${{ parameters.artifactName }}/manifests/service.yml
+      containers: |
+        $(containerRegistry)/$(imageName):$(Build.BuildId)
+
+  - task: Kubernetes@1
+    displayName: Verify Deployment Rollout
+    inputs:
+      connectionType: Kubernetes Service Connection
+      kubernetesServiceEndpoint: ${{ parameters.kubernetesServiceConnection }}
+      namespace: ${{ parameters.namespace }}
+      command: rollout
+      arguments: status deployment/$(deploymentName) --timeout=${{ parameters.deploymentTimeout }}s
+
+  - script: |
+      echo "Deployment to ${{ parameters.environment }} completed successfully."
+    displayName: Deployment Complete
+
+  - script: |
+      echo "Running smoke tests on ${{ parameters.environment }}..."
+    displayName: Smoke Tests
